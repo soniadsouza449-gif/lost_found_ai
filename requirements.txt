@@ -1,0 +1,9 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.36
+Flask-WTF==1.2.1
+Werkzeug==3.0.3
+Pillow==10.4.0
+numpy==1.26.4
+scikit-learn==1.5.1
+WTForms==3.1.2
