@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="dashboard-content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <span class="badge bg-info text-dark px-3 py-2 rounded-pill fw-bold mb-2">
+          <i class="fa-solid fa-shield-halved me-1"></i>ROLE-BASED ADMIN CONSOLE
+        </span>
+        <h2 class="fw-bold mb-1">Administrator Dashboard</h2>
+        <p class="text-muted-custom mb-0">Verify ownership claims, moderate item reports, manage users, and inspect AI matching performance.</p>
+      </div>
+    </div>
+
+    <!-- Admin KPI Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">Total Users</div>
+          <div class="fs-3 fw-extrabold text-primary">{{ stats.total_users }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">Lost Reports</div>
+          <div class="fs-3 fw-extrabold text-danger">{{ stats.total_lost }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">Found Reports</div>
+          <div class="fs-3 fw-extrabold text-info">{{ stats.total_found }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">Pending Claims</div>
+          <div class="fs-3 fw-extrabold text-warning">{{ stats.pending_claims }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">AI Matches</div>
+          <div class="fs-3 fw-extrabold">{{ stats.total_matches }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="saas-card p-3">
+          <div class="small text-muted-custom">Returned Items</div>
+          <div class="fs-3 fw-extrabold text-success">{{ stats.returned_items }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Charts -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+          <h6 class="fw-bold mb-3">Items by Category</h6>
+          <div style="height:220px;"><canvas id="adminCatChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="saas-card p-4 h-100">
+          <h6 class="fw-bold mb-3">Items by Verification Status</h6>
+          <div style="height:220px;"><canvas id="adminStatusChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-3 gap-2" id="adminTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tabClaims" type="button">
+          <i class="fa-solid fa-file-signature me-1"></i>Ownership Claims ({{ claims|length }})
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabItems" type="button">
+          <i class="fa-solid fa-boxes-stacked me-1"></i>Item Reports ({{ items|length }})
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabMatches" type="button">
+          <i class="fa-solid fa-wand-magic-sparkles me-1"></i>AI Match Stats ({{ top_matches|length }})
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabUsers" type="button">
+          <i class="fa-solid fa-users me-1"></i>Users ({{ users|length }})
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- 1. Ownership Claims Verification Queue -->
+      <div class="tab-pane fade show active" id="tabClaims">
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3">Ownership Claim Verification Queue</h5>
+          {% if claims %}
+            <div class="d-flex flex-column gap-3">
+              {% for claim in claims %}
+                <div class="p-3 rounded-4 surface-alt border">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="badge {% if claim.status == 'pending' %}bg-warning text-dark{% elif claim.status == 'approved' %}bg-success{% else %}bg-danger{% endif %} me-2">
+                        {{ claim.status|upper }}
+                      </span>
+                      <strong>Claim #{{ claim.id }}</strong> on
+                      <a href="{{ url_for('items.item_detail', item_id=claim.item.id) }}" class="fw-bold text-decoration-none">{{ claim.item.item_name }}</a>
+                      <span class="small text-muted-custom ms-2">by {{ claim.claimant.name }} ({{ claim.claimant.email }})</span>
+                    </div>
+                    <span class="small text-muted-custom">{{ claim.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+                  </div>
+
+                  <div class="row g-3 small mb-3">
+                    <div class="col-md-6">
+                      <div class="p-3 rounded-3 bg-body border h-100">
+                        <div class="fw-bold text-primary mb-1">Claimant's Submitted Proof</div>
+                        <div><strong>Description:</strong> {{ claim.claim_description }}</div>
+                        <div><strong>Distinctive Features:</strong> {{ claim.distinctive_features }}</div>
+                        {% if claim.supporting_info %}
+                          <div><strong>Supporting Info:</strong> {{ claim.supporting_info }}</div>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="p-3 rounded-3 bg-body border h-100">
+                        <div class="fw-bold text-info mb-1">Finder's Hidden Verification Reference</div>
+                        <div><strong>Item Status:</strong> {{ claim.item.status|upper }}</div>
+                        <div><strong>Private Details:</strong> {{ claim.item.additional_details or 'None provided' }}</div>
+                        <div><strong>Finder:</strong> {{ claim.item.reporter.name }}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {% if claim.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('admin.review_claim', claim_id=claim.id) }}" class="row g-2 align-items-center">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <div class="col-md-5">
+                        <input type="text" name="admin_notes" class="form-control form-control-sm" placeholder="Optional verification notes...">
+                      </div>
+                      <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
+                        <button type="submit" name="decision" value="approved" class="btn btn-sm btn-outline-success">
+                          <i class="fa-solid fa-check me-1"></i>Approve Claim
+                        </button>
+                        <button type="submit" name="decision" value="approved" onclick="this.form.mark_returned.value='1'" class="btn btn-sm btn-success">
+                          <i class="fa-solid fa-box-archive me-1"></i>Approve &amp; Mark Returned
+                        </button>
+                        <button type="submit" name="decision" value="rejected" class="btn btn-sm btn-outline-danger">
+                          <i class="fa-solid fa-xmark me-1"></i>Reject
+                        </button>
+                        <input type="hidden" name="mark_returned" value="0">
+                      </div>
+                    </form>
+                  {% else %}
+                    {% if claim.admin_notes %}
+                      <div class="small text-muted-custom"><strong>Admin Notes:</strong> {{ claim.admin_notes }}</div>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted-custom mb-0">No ownership claims submitted yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 2. Item Reports Moderation -->
+      <div class="tab-pane fade" id="tabItems">
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3">All Item Reports</h5>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr class="small text-muted-custom">
+                  <th>ID</th>
+                  <th>Item</th>
+                  <th>Type</th>
+                  <th>Reporter</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for it in items %}
+                  <tr>
+                    <td>#{{ it.id }}</td>
+                    <td>
+                      <a href="{{ url_for('items.item_detail', item_id=it.id) }}" class="fw-semibold text-decoration-none">{{ it.item_name }}</a>
+                      <div class="small text-muted-custom">{{ it.category }}</div>
+                    </td>
+                    <td>
+                      <span class="badge {% if it.item_type == 'lost' %}bg-danger-subtle text-danger{% else %}bg-info-subtle text-info{% endif %}">
+                        {{ it.item_type|upper }}
+                      </span>
+                    </td>
+                    <td class="small">{{ it.reporter.name }}</td>
+                    <td class="small">{{ it.location }}</td>
+                    <td>
+                      <span class="badge {% if it.status == 'returned' %}bg-success{% elif it.status == 'approved' %}bg-primary{% elif it.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                        {{ it.status|upper }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <div class="d-inline-flex gap-1">
+                        <form method="POST" action="{{ url_for('admin.update_item_status', item_id=it.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <select name="status" class="form-select form-select-sm d-inline-block w-auto" onchange="this.form.submit()">
+                            <option value="pending" {% if it.status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="approved" {% if it.status == 'approved' %}selected{% endif %}>Approved</option>
+                            <option value="returned" {% if it.status == 'returned' %}selected{% endif %}>Returned</option>
+                            <option value="rejected" {% if it.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                          </select>
+                        </form>
+                        <form method="POST" action="{{ url_for('admin.delete_item', item_id=it.id) }}" onsubmit="return confirm('Delete this report permanently?');">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Inappropriate Report">
+                            <i class="fa-solid fa-trash"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. AI Matching Statistics -->
+      <div class="tab-pane fade" id="tabMatches">
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3">AI Matching Audit Log</h5>
+          {% if top_matches %}
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr class="small text-muted-custom">
+                    <th>Lost Item</th>
+                    <th>Found Item</th>
+                    <th>Score</th>
+                    <th>Breakdown (T / I / C / L / D)</th>
+                    <th>Explanation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for m in top_matches %}
+                    <tr>
+                      <td class="fw-semibold small">{{ m.lost_item.item_name }}</td>
+                      <td class="fw-semibold small">{{ m.found_item.item_name }}</td>
+                      <td><span class="badge bg-info text-dark">{{ m.similarity_score|round(1) }}%</span></td>
+                      <td class="small">
+                        {{ m.text_score|round(0)|int }}% /
+                        {{ (m.image_score|round(0)|int ~ '%') if m.image_score is not none else 'N/A' }} /
+                        {{ m.category_score|round(0)|int }}% /
+                        {{ m.location_score|round(0)|int }}% /
+                        {{ m.date_score|round(0)|int }}%
+                      </td>
+                      <td class="small text-muted-custom">{{ m.match_explanation[:120] }}...</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted-custom mb-0">No AI matches generated yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 4. User Management -->
+      <div class="tab-pane fade" id="tabUsers">
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3">Registered Users</h5>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr class="small text-muted-custom">
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th class="text-end">Manage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for u in users %}
+                  <tr>
+                    <td class="fw-semibold">{{ u.name }}</td>
+                    <td class="small">{{ u.email }}</td>
+                    <td>
+                      <span class="badge {% if u.role == 'admin' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                        {{ u.role|upper }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge {% if u.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                        {{ 'Active' if u.is_active else 'Suspended' }}
+                      </span>
+                    </td>
+                    <td class="small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+                    <td class="text-end">
+                      {% if u.id != current_user.id %}
+                        <div class="d-inline-flex gap-1">
+                          <form method="POST" action="{{ url_for('admin.toggle_user_role', user_id=u.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                              {{ 'Make User' if u.role == 'admin' else 'Make Admin' }}
+                            </button>
+                          </form>
+                          <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                              {{ 'Suspend' if u.is_active else 'Activate' }}
+                            </button>
+                          </form>
+                        </div>
+                      {% else %}
+                        <span class="small text-muted-custom">Current Session</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const adminCats = {{ chart_categories | tojson }};
+  const adminStatuses = {{ chart_statuses | tojson }};
+
+  new Chart(document.getElementById('adminCatChart'), {
+    type: 'bar',
+    data: {
+      labels: adminCats.labels,
+      datasets: [{ label: 'Items', data: adminCats.counts, backgroundColor: '#0ea5e9', borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById('adminStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: adminStatuses.labels,
+      datasets: [{ data: adminStatuses.counts, backgroundColor: ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+</script>
+{% endblock %}

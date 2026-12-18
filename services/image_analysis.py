@@ -95,11 +95,18 @@ class ImageAnalysisService:
                     encoded = base64.b64encode(buf.getvalue()).decode("ascii")
                     return f"data:image/jpeg;base64,{encoded}", None
 
-                os.makedirs(upload_folder, exist_ok=True)
-                unique_name = f"{uuid.uuid4().hex}.jpg"
-                dest_path = os.path.join(upload_folder, unique_name)
-                img.save(dest_path, format="JPEG", quality=88, optimize=True)
-                return f"uploads/{unique_name}", None
+                try:
+                    os.makedirs(upload_folder, exist_ok=True)
+                    unique_name = f"{uuid.uuid4().hex}.jpg"
+                    dest_path = os.path.join(upload_folder, unique_name)
+                    img.save(dest_path, format="JPEG", quality=88, optimize=True)
+                    return f"uploads/{unique_name}", None
+                except OSError:
+                    # Fallback to base64 Data URI if deployment filesystem is read-only
+                    buf = io.BytesIO()
+                    img.save(buf, format="JPEG", quality=80, optimize=True)
+                    encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+                    return f"data:image/jpeg;base64,{encoded}", None
 
         except (UnidentifiedImageError, OSError, ValueError):
             return None, "The uploaded file is corrupted or is not a valid image."

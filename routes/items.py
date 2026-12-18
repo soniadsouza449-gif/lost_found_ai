@@ -179,7 +179,9 @@ def _handle_item_report(item_type: str):
         image_rel_path = None
         if uploaded_file and uploaded_file.filename:
             image_rel_path, img_err = ImageAnalysisService.validate_and_save_upload(
-                uploaded_file, current_app.config["UPLOAD_FOLDER"]
+                uploaded_file,
+                current_app.config["UPLOAD_FOLDER"],
+                storage_mode=current_app.config.get("UPLOAD_STORAGE", "local"),
             )
             if img_err:
                 errors.append(img_err)

@@ -1,0 +1,43 @@
+<aside class="dashboard-sidebar">
+  <div class="mb-4 px-2">
+    <div class="small text-muted-custom text-uppercase fw-bold" style="letter-spacing:0.06em;">Workspace</div>
+    <div class="fw-bold mt-1 text-truncate">{{ current_user.name }}</div>
+    <span class="badge {% if current_user.is_admin %}bg-info text-dark{% else %}bg-primary-subtle text-primary{% endif %} mt-1">
+      {{ 'Administrator' if current_user.is_admin else 'Campus Member' }}
+    </span>
+  </div>
+
+  <div class="sidebar-nav-list">
+    <a href="{{ url_for('items.dashboard') }}" class="sidebar-link {% if request.endpoint == 'items.dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('items.report_lost') }}" class="sidebar-link {% if request.endpoint == 'items.report_lost' %}active{% endif %}">
+      <i class="fa-solid fa-circle-question"></i><span>Report Lost Item</span>
+    </a>
+    <a href="{{ url_for('items.report_found') }}" class="sidebar-link {% if request.endpoint == 'items.report_found' %}active{% endif %}">
+      <i class="fa-solid fa-hand-holding-heart"></i><span>Report Found Item</span>
+    </a>
+    <a href="{{ url_for('matching.view_matches') }}" class="sidebar-link {% if request.endpoint == 'matching.view_matches' %}active{% endif %}">
+      <i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Smart Matches</span>
+    </a>
+    <a href="{{ url_for('items.browse') }}" class="sidebar-link {% if request.endpoint == 'items.browse' %}active{% endif %}">
+      <i class="fa-solid fa-compass"></i><span>Explore Found Items</span>
+    </a>
+    <a href="{{ url_for('notifications.list_notifications') }}" class="sidebar-link {% if request.endpoint == 'notifications.list_notifications' %}active{% endif %}">
+      <i class="fa-solid fa-bell"></i>
+      <span>Notifications</span>
+      {% if unread_notifications_count > 0 %}
+        <span class="badge rounded-pill bg-info text-dark ms-auto">{{ unread_notifications_count }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('auth.profile') }}" class="sidebar-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+      <i class="fa-solid fa-user-gear"></i><span>Profile Settings</span>
+    </a>
+    {% if current_user.is_admin %}
+      <hr class="my-2 opacity-25">
+      <a href="{{ url_for('admin.admin_dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin.admin_dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-shield-halved"></i><span>Admin Console</span>
+      </a>
+    {% endif %}
+  </div>
+</aside>

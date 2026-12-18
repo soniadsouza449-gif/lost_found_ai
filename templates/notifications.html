@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="dashboard-content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Notifications</h2>
+        <p class="text-muted-custom mb-0">Alerts for potential AI matches, claim updates, and administrator reviews.</p>
+      </div>
+      {% if notifications %}
+        <form method="POST" action="{{ url_for('notifications.mark_all_read') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-primary">
+            <i class="fa-solid fa-check-double me-1"></i>Mark All as Read
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if notifications %}
+      <div class="d-flex flex-column gap-3">
+        {% for notif in notifications %}
+          <div class="saas-card p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 {% if not notif.is_read %}border-info{% endif %}">
+            <div class="d-flex align-items-start gap-3">
+              <span class="kpi-icon {% if not notif.is_read %}kpi-icon-blue{% else %}kpi-icon-navy{% endif %} flex-shrink-0">
+                <i class="fa-solid {% if 'Match' in notif.message %}fa-wand-magic-sparkles{% elif 'claim' in notif.message|lower %}fa-shield-check{% else %}fa-bell{% endif %}"></i>
+              </span>
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  {% if not notif.is_read %}
+                    <span class="badge bg-info text-dark">Unread</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+                  {% endif %}
+                  <span class="small text-muted-custom">{{ notif.created_at.strftime('%d %b %Y, %H:%M UTC') }}</span>
+                </div>
+                <div class="{% if not notif.is_read %}fw-semibold{% endif %}">{{ notif.message }}</div>
+              </div>
+            </div>
+
+            <div class="flex-shrink-0">
+              <form method="POST" action="{{ url_for('notifications.mark_read', notif_id=notif.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {% if not notif.is_read %}btn-primary-ai{% else %}btn-outline-secondary{% endif %}">
+                  {% if notif.link %}Open &amp; Mark Read{% else %}Mark Read{% endif %}
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="saas-card p-5 text-center text-muted-custom">
+        <i class="fa-regular fa-bell-slash fs-1 mb-2 opacity-50"></i>
+        <h5 class="fw-bold">No Notifications Yet</h5>
+        <p class="small mb-0">When AI identifies a match or an admin reviews your claim, alerts will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}My Profile — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="dashboard-content">
+    <h2 class="fw-bold mb-1">Profile Settings</h2>
+    <p class="text-muted-custom mb-4">Manage your personal account details and security settings.</p>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="saas-card p-4 mb-4">
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="kpi-icon kpi-icon-blue" style="width:60px;height:60px;font-size:1.6rem;">
+              <i class="fa-solid fa-user"></i>
+            </span>
+            <div>
+              <h5 class="fw-bold mb-0">{{ user.name }}</h5>
+              <div class="small text-muted-custom">{{ user.email }}</div>
+              <span class="badge bg-info text-dark mt-1">{{ user.role|upper }}</span>
+            </div>
+          </div>
+
+          <div class="row g-2 text-center">
+            <div class="col-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="fs-4 fw-bold text-warning">{{ stats.lost_count }}</div>
+                <div class="small text-muted-custom">Lost Reports</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="fs-4 fw-bold text-info">{{ stats.found_count }}</div>
+                <div class="small text-muted-custom">Found Reports</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="fs-4 fw-bold text-primary">{{ stats.claims_count }}</div>
+                <div class="small text-muted-custom">Claims Submitted</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="fs-4 fw-bold text-success">{{ stats.returned_count }}</div>
+                <div class="small text-muted-custom">Items Returned</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="saas-card p-4 mb-4">
+          <h5 class="fw-bold mb-3">Update Profile Details</h5>
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_profile">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Full Name</label>
+              <input type="text" name="name" class="form-control" value="{{ user.name }}" minlength="2" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Email Address (Read-only)</label>
+              <input type="email" class="form-control" value="{{ user.email }}" disabled>
+            </div>
+            <button type="submit" class="btn btn-primary-ai">Save Changes</button>
+          </form>
+        </div>
+
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3">Change Password</h5>
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="change_password">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Current Password</label>
+              <input type="password" name="current_password" class="form-control" required>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">New Password</label>
+                <input type="password" name="new_password" class="form-control" minlength="6" required>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">Confirm New Password</label>
+                <input type="password" name="confirm_password" class="form-control" minlength="6" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-navy">Update Password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Lost &amp; Found AI — Intelligent Campus Recovery{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="hero-badge mb-4">
+          <i class="fa-solid fa-brain"></i>
+          <span>Powered by NLP Text &amp; Computer Vision AI</span>
+        </div>
+        <h1 class="hero-title mb-3">
+          Lost Something? Let AI Help You Find It.
+        </h1>
+        <p class="hero-subtitle mb-4">
+          An intelligent platform that connects lost belongings with their rightful owners using AI-powered matching.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('items.report_lost') }}" class="btn btn-primary-ai btn-lg px-4">
+            <i class="fa-solid fa-circle-question me-2"></i>Report Lost Item
+          </a>
+          <a href="{{ url_for('items.report_found') }}" class="btn btn-light btn-lg px-4 fw-semibold text-dark rounded-3">
+            <i class="fa-solid fa-hand-holding-heart me-2 text-primary"></i>Report Found Item
+          </a>
+          <a href="{{ url_for('items.browse') }}" class="btn btn-outline-info btn-lg px-4 text-white rounded-3">
+            <i class="fa-solid fa-compass me-2"></i>Explore Items
+          </a>
+        </div>
+      </div>
+
+      <!-- Visual AI Matching Card Preview -->
+      <div class="col-lg-5">
+        <div class="hero-preview-card">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="badge bg-info text-dark fw-bold px-3 py-2 rounded-pill">
+              <i class="fa-solid fa-wand-magic-sparkles me-1"></i>AI Matching Preview
+            </span>
+            <span class="small text-info fw-semibold">Multi-Signal Scoring</span>
+          </div>
+          <div class="p-3 rounded-4 mb-3" style="background:rgba(255,255,255,0.07);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold"><i class="fa-solid fa-id-card text-info me-2"></i>Student ID Card Match</span>
+              <span class="badge bg-success rounded-pill px-3">Potential Match</span>
+            </div>
+            <div class="small text-light opacity-75 mb-2">
+              TF-IDF Text (35%) &bull; Visual Features (35%) &bull; Category (15%) &bull; Campus Zone (10%) &bull; Date (5%)
+            </div>
+            <div class="progress bg-dark" style="height: 8px;">
+              <div class="progress-bar bg-info" style="width: 87%;"></div>
+            </div>
+          </div>
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background:rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5 text-info">{{ stats.total_reports }}</div>
+                <div class="small text-light opacity-75">Reports</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background:rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5 text-info">{{ stats.total_matches }}</div>
+                <div class="small text-light opacity-75">AI Matches</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background:rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5 text-info">{{ stats.returned_items }}</div>
+                <div class="small text-light opacity-75">Returned</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Live Platform Statistics -->
+<section class="py-4 border-bottom surface-alt">
+  <div class="container">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="saas-card p-3">
+          <div class="fs-2 fw-extrabold text-primary">{{ stats.total_lost }}</div>
+          <div class="small text-muted-custom fw-semibold">Lost Items Reported</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="saas-card p-3">
+          <div class="fs-2 fw-extrabold text-info">{{ stats.approved_found }}</div>
+          <div class="small text-muted-custom fw-semibold">Active Found Items</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="saas-card p-3">
+          <div class="fs-2 fw-extrabold text-warning">{{ stats.total_matches }}</div>
+          <div class="small text-muted-custom fw-semibold">AI Matches Identified</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="saas-card p-3">
+          <div class="fs-2 fw-extrabold text-success">{{ stats.returned_items }}</div>
+          <div class="small text-muted-custom fw-semibold">Successfully Returned</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+  <div class="container py-3">
+    <div class="text-center mb-5">
+      <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill fw-semibold mb-2">SIMPLE 4-STEP WORKFLOW</span>
+      <h2 class="fw-bold">How Lost &amp; Found AI Works</h2>
+      <p class="text-muted-custom mx-auto" style="max-width:620px;">
+        From reporting a misplaced ID card to verified campus handover, AI automates the heavy searching for you.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      {% set steps = [
+        ('1', 'fa-file-circle-plus', 'Submit a Report', 'Upload an item photo, description, category, date, and campus location in under a minute.'),
+        ('2', 'fa-microchip', 'AI Feature Analysis', 'Our engine extracts TF-IDF text vectors alongside color, spatial layout, and shape features.'),
+        ('3', 'fa-wand-magic-sparkles', 'Review Smart Matches', 'See ranked potential matches with transparent similarity scores and explanations.'),
+        ('4', 'fa-shield-check', 'Verify & Return', 'Submit private ownership proof. Administrators verify details and confirm safe return.')
+      ] %}
+      {% for num, icon, title, desc in steps %}
+      <div class="col-md-6 col-lg-3">
+        <div class="saas-card saas-card-hover p-4 h-100">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="kpi-icon kpi-icon-blue"><i class="fa-solid {{ icon }}"></i></span>
+            <span class="fw-bold text-muted-custom">STEP 0{{ num }}</span>
+          </div>
+          <h5 class="fw-bold mb-2">{{ title }}</h5>
+          <p class="small text-muted-custom mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Why Choose & AI Features -->
+<section class="py-5 surface-alt border-top border-bottom">
+  <div class="container py-3">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-semibold mb-2">WHY CHOOSE US</span>
+        <h2 class="fw-bold mb-3">Built for Speed, Privacy &amp; Real AI Accuracy</h2>
+        <p class="text-muted-custom mb-4">
+          Unlike traditional bulletin boards or messy WhatsApp groups, Lost &amp; Found AI keeps sensitive details private while actively matching reports using genuine Python AI algorithms.
+        </p>
+        <ul class="list-unstyled d-flex flex-column gap-3 mb-0">
+          <li class="d-flex align-items-start gap-3">
+            <i class="fa-solid fa-circle-check text-info mt-1"></i>
+            <div><strong>No Paid External APIs:</strong> Runs 100% locally using Python, scikit-learn TF-IDF, Pillow, and NumPy.</div>
+          </li>
+          <li class="d-flex align-items-start gap-3">
+            <i class="fa-solid fa-circle-check text-info mt-1"></i>
+            <div><strong>Privacy-Protected Claims:</strong> Sensitive ID numbers and contact details are hidden from public view.</div>
+          </li>
+          <li class="d-flex align-items-start gap-3">
+            <i class="fa-solid fa-circle-check text-info mt-1"></i>
+            <div><strong>Explainable AI Scores:</strong> Every potential match clearly explains why two reports were paired.</div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="saas-card saas-card-hover p-4 h-100">
+              <div class="kpi-icon kpi-icon-blue mb-3"><i class="fa-solid fa-font"></i></div>
+              <h5 class="fw-bold">TF-IDF NLP Matching</h5>
+              <p class="small text-muted-custom mb-0">Compares item names, keywords, and descriptions using n-gram TF-IDF and cosine similarity (35% weight).</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="saas-card saas-card-hover p-4 h-100">
+              <div class="kpi-icon kpi-icon-navy mb-3"><i class="fa-solid fa-camera-retro"></i></div>
+              <h5 class="fw-bold">Computer Vision Analysis</h5>
+              <p class="small text-muted-custom mb-0">Extracts HSV color histograms, 4x4 spatial grids, dHash shape fingerprints, and edge profiles (35% weight).</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="saas-card saas-card-hover p-4 h-100">
+              <div class="kpi-icon kpi-icon-amber mb-3"><i class="fa-solid fa-location-crosshairs"></i></div>
+              <h5 class="fw-bold">Campus Zone &amp; Date AI</h5>
+              <p class="small text-muted-custom mb-0">Normalizes campus abbreviations (e.g., CS Block, Lib) and computes temporal proximity decay.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="saas-card saas-card-hover p-4 h-100">
+              <div class="kpi-icon kpi-icon-green mb-3"><i class="fa-solid fa-sliders"></i></div>
+              <h5 class="fw-bold">Dynamic Weight Balancing</h5>
+              <p class="small text-muted-custom mb-0">Automatically re-normalizes scoring weights when an uploaded photograph is missing.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Recently Reported Items -->
+<section class="py-5">
+  <div class="container py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill fw-semibold mb-2">LIVE CAMPUS FEED</span>
+        <h2 class="fw-bold mb-0">Recently Reported Items</h2>
+      </div>
+      <a href="{{ url_for('items.browse') }}" class="btn btn-outline-primary rounded-pill px-4">
+        Explore All Found Items <i class="fa-solid fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if recent_items %}
+      <div class="row g-4">
+        {% for item in recent_items %}
+          <div class="col-md-6 col-lg-4">
+            <div class="saas-card saas-card-hover h-100 d-flex flex-column">
+              <div class="item-thumb-wrap">
+                {% if item.image_path %}
+                  <img src="{{ item_image_src(item.image_path) }}" alt="{{ item.item_name }}">
+                {% else %}
+                  <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-muted-custom">
+                    <i class="fa-regular fa-image fs-1 mb-2 opacity-50"></i>
+                    <span class="small">No image provided</span>
+                  </div>
+                {% endif %}
+                <span class="item-badge-overlay badge {% if item.item_type == 'lost' %}bg-danger{% else %}bg-info text-dark{% endif %} rounded-pill px-3">
+                  {{ item.item_type|upper }}
+                </span>
+                {% if item.status == 'returned' %}
+                  <span class="item-status-overlay badge bg-success rounded-pill px-3">RETURNED</span>
+                {% endif %}
+              </div>
+              <div class="p-4 flex-grow-1 d-flex flex-column">
+                <div class="small text-info fw-semibold mb-1">{{ item.category }}</div>
+                <h5 class="fw-bold mb-2">{{ item.item_name }}</h5>
+                <p class="small text-muted-custom mb-3 flex-grow-1">
+                  {{ item.description[:105] }}{% if item.description|length > 105 %}...{% endif %}
+                </p>
+                <div class="d-flex justify-content-between align-items-center small text-muted-custom mb-3">
+                  <span><i class="fa-solid fa-location-dot me-1 text-primary"></i>{{ item.location }}</span>
+                  <span><i class="fa-regular fa-calendar me-1"></i>{{ item.date_reported.strftime('%d %b %Y') }}</span>
+                </div>
+                <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-sm btn-navy w-100">
+                  View Details
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="saas-card p-5 text-center text-muted-custom">
+        <i class="fa-regular fa-folder-open fs-1 mb-2"></i>
+        <p class="mb-0">No items reported yet. Be the first to report a lost or found item!</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Sample Demonstration Testimonials -->
+<section class="py-5 surface-alt border-top">
+  <div class="container py-2">
+    <div class="text-center mb-4">
+      <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-2 rounded-pill fw-semibold mb-2">
+        <i class="fa-solid fa-flask me-1"></i>Sample Demonstration Content
+      </span>
+      <h2 class="fw-bold">How Campus Users Benefit</h2>
+      <p class="small text-muted-custom mb-0">Illustrative demonstration testimonials showcasing typical college recovery scenarios.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="saas-card p-4 h-100">
+          <div class="text-warning mb-2"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+          <p class="small text-muted-custom fst-italic mb-3">
+            "I dropped my college ID card near the library. Within minutes of submitting my report, Lost &amp; Found AI matched it with a found card at 88% similarity."
+          </p>
+          <div class="fw-bold small">Sample Student User &bull; B.E. CSE</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="saas-card p-4 h-100">
+          <div class="text-warning mb-2"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+          <p class="small text-muted-custom fst-italic mb-3">
+            "Found a laptop backpack after lab hours. Uploading a photo kept my personal contact info private while letting the rightful owner submit a verified claim."
+          </p>
+          <div class="fw-bold small">Sample Lab Assistant &bull; Engineering Block</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="saas-card p-4 h-100">
+          <div class="text-warning mb-2"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+          <p class="small text-muted-custom fst-italic mb-3">
+            "The Admin Verification Queue makes checking distinctive ownership details effortless before marking an item as returned."
+          </p>
+          <div class="fw-bold small">Sample Campus Coordinator &bull; Admin Desk</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

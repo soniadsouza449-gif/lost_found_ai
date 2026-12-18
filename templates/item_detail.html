@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ item.item_name }} — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="mb-3">
+    <a href="{{ url_for('items.browse') }}" class="text-decoration-none small fw-semibold">
+      <i class="fa-solid fa-arrow-left me-1"></i>Back to Explore Items
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Item Main Details -->
+    <div class="col-lg-7">
+      <div class="saas-card overflow-hidden">
+        <div class="bg-light text-center" style="max-height:380px;overflow:hidden;">
+          {% if item.image_path %}
+            <img src="{{ item_image_src(item.image_path) }}" alt="{{ item.item_name }}" class="img-fluid w-100" style="max-height:380px;object-fit:cover;">
+          {% else %}
+            <div class="py-5 text-muted-custom">
+              <i class="fa-regular fa-image fs-1 mb-2"></i>
+              <div>No photograph uploaded</div>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="p-4">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="badge {% if item.item_type == 'lost' %}bg-danger{% else %}bg-info text-dark{% endif %} rounded-pill px-3">
+              {{ item.item_type|upper }}
+            </span>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3">{{ item.category }}</span>
+            <span class="badge {% if item.status == 'returned' %}bg-success{% elif item.status == 'approved' %}bg-secondary{% else %}bg-warning text-dark{% endif %} rounded-pill px-3">
+              Status: {{ item.status|title }}
+            </span>
+          </div>
+
+          <h2 class="fw-bold mb-3">{{ item.item_name }}</h2>
+          <p class="text-body-secondary-custom mb-4">{{ item.description }}</p>
+
+          <div class="row g-3 small mb-3">
+            <div class="col-sm-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="text-muted-custom">Location</div>
+                <div class="fw-bold"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ item.location }}</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="p-3 rounded-3 surface-alt border">
+                <div class="text-muted-custom">Date {{ 'Lost' if item.item_type == 'lost' else 'Found' }}</div>
+                <div class="fw-bold"><i class="fa-regular fa-calendar text-info me-1"></i>{{ item.date_reported.strftime('%d %B %Y') }}</div>
+              </div>
+            </div>
+          </div>
+
+          {% if is_owner_or_admin and item.additional_details %}
+            <div class="p-3 rounded-3 border border-info bg-info-subtle text-dark mt-3">
+              <div class="small fw-bold mb-1"><i class="fa-solid fa-lock me-1"></i>Private Identifying Details (Visible only to Reporter &amp; Admin)</div>
+              <div class="small">{{ item.additional_details }}</div>
+            </div>
+          {% endif %}
+
+          {% if is_owner_or_admin %}
+            <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2">
+              <a href="{{ url_for('matching.view_matches', item_id=item.id) }}" class="btn btn-primary-ai">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>View AI Matches ({{ item_matches|length }})
+              </a>
+              <form method="POST" action="{{ url_for('matching.rescan_item', item_id=item.id) }}" data-ai-loading="true">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary">
+                  <i class="fa-solid fa-rotate me-1"></i>Re-Run AI Scan
+                </button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Ownership Claim Verification Panel -->
+    <div class="col-lg-5">
+      <div class="saas-card p-4">
+        <h4 class="fw-bold mb-2"><i class="fa-solid fa-shield-check text-info me-2"></i>Ownership Verification</h4>
+
+        {% if item.status == 'returned' %}
+          <div class="alert alert-success mb-0">
+            <i class="fa-solid fa-circle-check me-2"></i>This item has already been verified and marked as <strong>Returned</strong>.
+          </div>
+        {% elif item.item_type == 'lost' %}
+          <p class="small text-muted-custom mb-3">
+            This is a <strong>Lost Item</strong> report. If you have found an item matching this description, submit a Found Item report so our AI notifies the owner securely.
+          </p>
+          <a href="{{ url_for('items.report_found') }}" class="btn btn-primary-ai w-100">
+            <i class="fa-solid fa-hand-holding-heart me-2"></i>Report Found Item
+          </a>
+        {% elif not current_user %}
+          <p class="small text-muted-custom mb-3">
+            Think this found item belongs to you? Sign in to submit a private ownership claim for administrator verification.
+          </p>
+          <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary-ai w-100">
+            Sign In to Submit Claim
+          </a>
+        {% elif current_user.id == item.user_id %}
+          <div class="alert alert-info mb-0 small">
+            <i class="fa-solid fa-info-circle me-1"></i>You reported this found item. Administrators will notify you when a verified owner claim is approved.
+          </div>
+        {% elif existing_user_claim %}
+          <div class="p-3 rounded-3 surface-alt border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold">Your Submitted Claim</span>
+              <span class="badge {% if existing_user_claim.status == 'approved' %}bg-success{% elif existing_user_claim.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                {{ existing_user_claim.status|upper }}
+              </span>
+            </div>
+            <p class="small text-muted-custom mb-1"><strong>Submitted:</strong> {{ existing_user_claim.created_at.strftime('%d %b %Y') }}</p>
+            {% if existing_user_claim.admin_notes %}
+              <p class="small mb-0"><strong>Admin Notes:</strong> {{ existing_user_claim.admin_notes }}</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="small text-muted-custom mb-3">
+            Provide private identifying details only the rightful owner would know. Your proof is kept confidential and reviewed by an administrator.
+          </p>
+          <form method="POST" action="{{ url_for('items.submit_claim', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Item Description *</label>
+              <textarea name="claim_description" rows="2" class="form-control" placeholder="Describe the item you lost in detail..." minlength="10" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Distinctive Identifying Features *</label>
+              <textarea name="distinctive_features" rows="2" class="form-control" placeholder="e.g. Roll number, scratches, stickers, exact contents..." minlength="5" required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Supporting Ownership Information</label>
+              <input name="supporting_info" type="text" class="form-control" placeholder="e.g. Purchase receipt ref, Student ID, phone contact for desk">
+            </div>
+
+            <button type="submit" class="btn btn-primary-ai w-100">
+              <i class="fa-solid fa-paper-plane me-2"></i>Submit Ownership Claim
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

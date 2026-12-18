@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="saas-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="kpi-icon kpi-icon-blue mb-3"><i class="fa-solid fa-user-plus"></i></span>
+          <h3 class="fw-bold mb-1">Create Your Account</h3>
+          <p class="small text-muted-custom mb-0">Join Lost &amp; Found AI to report items and receive instant AI match alerts.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="regName" class="form-label fw-semibold small">Full Name</label>
+            <input id="regName" name="name" type="text" class="form-control" value="{{ form_data.get('name', '') }}" placeholder="e.g. Aarav Sharma" minlength="2" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="regEmail" class="form-label fw-semibold small">Email Address</label>
+            <input id="regEmail" name="email" type="email" class="form-control" value="{{ form_data.get('email', '') }}" placeholder="you@college.edu" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="regPassword" class="form-label fw-semibold small">Password (min 6 characters)</label>
+            <input id="regPassword" name="password" type="password" class="form-control" minlength="6" placeholder="Create a strong password" required>
+          </div>
+
+          <div class="mb-4">
+            <label for="regConfirmPassword" class="form-label fw-semibold small">Confirm Password</label>
+            <input id="regConfirmPassword" name="confirm_password" type="password" class="form-control" minlength="6" placeholder="Re-enter password" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary-ai w-100 py-2 mb-3">
+            Create Account <i class="fa-solid fa-check ms-1"></i>
+          </button>
+        </form>
+
+        <div class="text-center small text-muted-custom">
+          Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

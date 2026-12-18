@@ -67,7 +67,7 @@ class Item(db.Model):
     category = db.Column(db.String(80), nullable=False, index=True)
     description = db.Column(db.Text, nullable=False)
     additional_details = db.Column(db.Text, nullable=True)  # Private verification details
-    image_path = db.Column(db.String(255), nullable=True)
+    image_path = db.Column(db.Text, nullable=True)  # Static relative path or data:image/... URI
     location = db.Column(db.String(160), nullable=False, index=True)
     date_reported = db.Column(db.Date, nullable=False)
     item_type = db.Column(db.String(10), nullable=False, index=True)  # 'lost' or 'found'

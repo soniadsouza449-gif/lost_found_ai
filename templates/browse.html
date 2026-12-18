@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Explore Found Items — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill fw-semibold mb-2">APPROVED FOUND CATALOG</span>
+      <h2 class="fw-bold mb-1">Explore Found Items</h2>
+      <p class="text-muted-custom mb-0">Browse approved found-item reports. Reporter personal contact info is kept private.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('items.report_lost') }}" class="btn btn-primary-ai">
+        <i class="fa-solid fa-circle-question me-1"></i>Didn't Find Yours? Report Lost
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="saas-card p-3 p-md-4 mb-4">
+    <form method="GET" action="{{ url_for('items.browse') }}" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Search Keywords</label>
+        <div class="input-group">
+          <span class="input-group-text bg-transparent"><i class="fa-solid fa-magnifying-glass text-muted-custom"></i></span>
+          <input type="text" name="q" class="form-control" value="{{ filters.q }}" placeholder="Name, color, brand, description...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Location</label>
+        <input type="text" name="location" list="locOptions" class="form-control" value="{{ filters.location }}" placeholder="Any location">
+        <datalist id="locOptions">
+          {% for loc in locations %}
+            <option value="{{ loc }}">
+          {% endfor %}
+        </datalist>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Sort By</label>
+        <select name="sort" class="form-select">
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="name_asc" {% if filters.sort == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+        </select>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-navy">Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results Grid -->
+  {% if items %}
+    <div class="row g-4">
+      {% for item in items %}
+        <div class="col-md-6 col-lg-4">
+          <div class="saas-card saas-card-hover h-100 d-flex flex-column">
+            <div class="item-thumb-wrap">
+              {% if item.image_path %}
+                <img src="{{ item_image_src(item.image_path) }}" alt="{{ item.item_name }}">
+              {% else %}
+                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-muted-custom">
+                  <i class="fa-regular fa-image fs-1 mb-2 opacity-50"></i>
+                  <span class="small">No photograph</span>
+                </div>
+              {% endif %}
+              <span class="item-badge-overlay badge bg-info text-dark rounded-pill px-3">FOUND</span>
+            </div>
+
+            <div class="p-4 flex-grow-1 d-flex flex-column">
+              <div class="small text-info fw-semibold mb-1">{{ item.category }}</div>
+              <h5 class="fw-bold mb-2">{{ item.item_name }}</h5>
+              <p class="small text-muted-custom mb-3 flex-grow-1">
+                {{ item.description[:110] }}{% if item.description|length > 110 %}...{% endif %}
+              </p>
+              <div class="d-flex justify-content-between small text-muted-custom mb-3">
+                <span><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ item.location }}</span>
+                <span><i class="fa-regular fa-calendar me-1"></i>{{ item.date_reported.strftime('%d %b %Y') }}</span>
+              </div>
+              <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-primary-ai w-100">
+                View Details &amp; Claim
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+      <nav class="mt-5" aria-label="Items pagination">
+        <ul class="pagination justify-content-center">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('items.browse', page=pagination.prev_num, q=filters.q, category=filters.category, location=filters.location, sort=filters.sort) }}">Previous</a>
+          </li>
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('items.browse', page=p, q=filters.q, category=filters.category, location=filters.location, sort=filters.sort) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('items.browse', page=pagination.next_num, q=filters.q, category=filters.category, location=filters.location, sort=filters.sort) }}">Next</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="saas-card p-5 text-center">
+      <i class="fa-solid fa-magnifying-glass fs-1 text-muted-custom mb-3 opacity-50"></i>
+      <h4 class="fw-bold">No Found Items Match Your Filters</h4>
+      <p class="text-muted-custom mb-3">Try clearing your search filters or report your lost item so AI monitors future reports.</p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{{ url_for('items.browse') }}" class="btn btn-outline-secondary">Reset Filters</a>
+        <a href="{{ url_for('items.report_lost') }}" class="btn btn-primary-ai">Report Lost Item</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

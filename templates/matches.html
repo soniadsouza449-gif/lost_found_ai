@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}AI Smart Matches — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="dashboard-content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill fw-semibold mb-2">
+          <i class="fa-solid fa-brain me-1"></i>AI SMART MATCHING ENGINE
+        </span>
+        <h2 class="fw-bold mb-1">
+          {% if target_item %}
+            Potential Matches for "{{ target_item.item_name }}"
+          {% else %}
+            Your Potential AI Matches
+          {% endif %}
+        </h2>
+        <p class="small text-muted-custom mb-0">
+          Results are ranked using real TF-IDF text similarity, computer-vision image feature analysis, category, location, and date proximity.
+        </p>
+      </div>
+
+      {% if target_item %}
+        <div class="d-flex gap-2">
+          <form method="POST" action="{{ url_for('matching.rescan_item', item_id=target_item.id) }}" data-ai-loading="true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary-ai">
+              <i class="fa-solid fa-rotate me-1"></i>Re-Scan with AI
+            </button>
+          </form>
+          <a href="{{ url_for('matching.view_matches') }}" class="btn btn-outline-secondary">All My Matches</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Disclaimer Banner -->
+    <div class="alert alert-info d-flex align-items-center gap-3 rounded-4 border-info mb-4">
+      <i class="fa-solid fa-circle-info fs-4"></i>
+      <div class="small">
+        <strong>AI Matching Disclaimer:</strong> All results below are <strong>potential matches</strong> generated from automated similarity analysis—not confirmed identities. Please inspect details carefully and submit an ownership claim for administrator verification.
+      </div>
+    </div>
+
+    <!-- Filter by User's Item -->
+    {% if my_items and not target_item %}
+      <div class="saas-card p-3 mb-4">
+        <div class="small fw-semibold mb-2">Filter AI matches by your reported item:</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for my_it in my_items %}
+            <a href="{{ url_for('matching.view_matches', item_id=my_it.id) }}" class="btn btn-sm btn-outline-primary rounded-pill">
+              <span class="badge {% if my_it.item_type == 'lost' %}bg-danger{% else %}bg-info text-dark{% endif %} me-1">{{ my_it.item_type|upper }}</span>
+              {{ my_it.item_name }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if matches %}
+      <div class="d-flex flex-column gap-4">
+        {% for match in matches %}
+          {% set counter_item = match.found_item if (target_item and target_item.id == match.lost_item_id) or (not target_item and match.lost_item.user_id == current_user.id) else match.lost_item %}
+          {% set own_item = match.lost_item if counter_item.id == match.found_item_id else match.found_item %}
+
+          <div class="saas-card saas-card-hover p-4">
+            <div class="row g-4 align-items-center">
+              <!-- Matched Item Image -->
+              <div class="col-md-3">
+                <div class="rounded-4 overflow-hidden border bg-light" style="height:180px;">
+                  {% if counter_item.image_path %}
+                    <img src="{{ item_image_src(counter_item.image_path) }}" alt="{{ counter_item.item_name }}" class="w-100 h-100" style="object-fit:cover;">
+                  {% else %}
+                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-muted-custom">
+                      <i class="fa-regular fa-image fs-2 mb-1 opacity-50"></i>
+                      <span class="small">No image</span>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Match Details & Explanation -->
+              <div class="col-md-6">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                  <span class="badge bg-warning-subtle text-warning border border-warning rounded-pill">
+                    Potential Match (Unconfirmed)
+                  </span>
+                  <span class="badge {% if counter_item.item_type == 'found' %}bg-info text-dark{% else %}bg-danger{% endif %} rounded-pill">
+                    {{ counter_item.item_type|upper }} ITEM
+                  </span>
+                  <span class="badge bg-primary-subtle text-primary rounded-pill">{{ counter_item.category }}</span>
+                </div>
+
+                <h4 class="fw-bold mb-1">{{ counter_item.item_name }}</h4>
+                <div class="small text-muted-custom mb-2">
+                  Matched against your {{ own_item.item_type }} report: <strong>{{ own_item.item_name }}</strong>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3 small text-muted-custom mb-3">
+                  <span><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ counter_item.location }}</span>
+                  <span><i class="fa-regular fa-calendar text-info me-1"></i>{{ counter_item.date_reported.strftime('%d %b %Y') }}</span>
+                </div>
+
+                <div class="p-3 rounded-3 surface-alt border small">
+                  <div class="fw-bold text-info mb-1"><i class="fa-solid fa-sparkles me-1"></i>Why AI Flagged This Match</div>
+                  {{ match.match_explanation }}
+                </div>
+              </div>
+
+              <!-- Overall Score & Signal Breakdown -->
+              <div class="col-md-3">
+                <div class="text-center p-3 rounded-4 surface-alt border">
+                  <div class="small text-muted-custom fw-semibold mb-1">Overall Similarity</div>
+                  <div class="display-6 fw-extrabold {% if match.similarity_score >= 70 %}text-success{% elif match.similarity_score >= 45 %}text-info{% else %}text-warning{% endif %} mb-2">
+                    {{ match.similarity_score|round(1) }}%
+                  </div>
+
+                  <div class="text-start small d-flex flex-column gap-1 mb-3">
+                    <div class="d-flex justify-content-between"><span>Text (NLP)</span><strong>{{ match.text_score|round(0)|int }}%</strong></div>
+                    <div class="progress" style="height:5px;"><div class="progress-bar bg-primary" style="width:{{ match.text_score }}%;"></div></div>
+
+                    <div class="d-flex justify-content-between mt-1">
+                      <span>Image (CV)</span>
+                      <strong>{{ (match.image_score|round(0)|int ~ '%') if match.image_score is not none else 'N/A' }}</strong>
+                    </div>
+                    <div class="progress" style="height:5px;">
+                      <div class="progress-bar bg-info" style="width:{{ match.image_score if match.image_score is not none else 0 }}%;"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-1"><span>Category</span><strong>{{ match.category_score|round(0)|int }}%</strong></div>
+                    <div class="d-flex justify-content-between"><span>Location</span><strong>{{ match.location_score|round(0)|int }}%</strong></div>
+                    <div class="d-flex justify-content-between"><span>Date Prox.</span><strong>{{ match.date_score|round(0)|int }}%</strong></div>
+                  </div>
+
+                  <a href="{{ url_for('items.item_detail', item_id=counter_item.id) }}" class="btn btn-primary-ai w-100 btn-sm">
+                    View Details{% if counter_item.item_type == 'found' %} &amp; Claim{% endif %}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="saas-card p-5 text-center">
+        <i class="fa-solid fa-wand-magic-sparkles fs-1 text-info mb-3 opacity-50"></i>
+        <h4 class="fw-bold">No Potential Matches Found Yet</h4>
+        <p class="text-muted-custom mx-auto mb-4" style="max-width:520px;">
+          Our AI matching engine automatically re-evaluates whenever new lost or found items are reported. You will receive an internal notification as soon as a potential match appears.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+          <a href="{{ url_for('items.browse') }}" class="btn btn-outline-primary">Explore Found Items</a>
+          <a href="{{ url_for('items.dashboard') }}" class="btn btn-navy">Back to Dashboard</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

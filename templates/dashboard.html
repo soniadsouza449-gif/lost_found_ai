@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Lost &amp; Found AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="dashboard-content">
+    <!-- Header & Quick Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Welcome, {{ current_user.name }}</h2>
+        <p class="text-muted-custom mb-0">Live overview of your reports, AI matching recommendations, and platform activity.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('items.report_lost') }}" class="btn btn-primary-ai">
+          <i class="fa-solid fa-plus me-1"></i>Report Lost
+        </a>
+        <a href="{{ url_for('items.report_found') }}" class="btn btn-navy">
+          <i class="fa-solid fa-hand-holding-heart me-1"></i>Report Found
+        </a>
+        <a href="{{ url_for('items.browse') }}" class="btn btn-outline-primary">
+          <i class="fa-solid fa-compass me-1"></i>Browse Items
+        </a>
+      </div>
+    </div>
+
+    <!-- Real DB KPI Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card p-4">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted-custom fw-semibold">Total Lost Items</div>
+              <div class="fs-2 fw-extrabold mt-1">{{ platform_stats.total_lost }}</div>
+              <div class="small text-muted-custom">Yours: {{ user_stats.my_lost }}</div>
+            </div>
+            <span class="kpi-icon kpi-icon-amber"><i class="fa-solid fa-circle-question"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card p-4">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted-custom fw-semibold">Total Found Items</div>
+              <div class="fs-2 fw-extrabold mt-1">{{ platform_stats.total_found }}</div>
+              <div class="small text-muted-custom">Yours: {{ user_stats.my_found }}</div>
+            </div>
+            <span class="kpi-icon kpi-icon-blue"><i class="fa-solid fa-box-open"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card p-4">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted-custom fw-semibold">Potential AI Matches</div>
+              <div class="fs-2 fw-extrabold mt-1">{{ platform_stats.total_matches }}</div>
+              <div class="small text-info fw-semibold">For you: {{ user_stats.my_matches }}</div>
+            </div>
+            <span class="kpi-icon kpi-icon-navy"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="saas-card kpi-card p-4">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted-custom fw-semibold">Successfully Returned</div>
+              <div class="fs-2 fw-extrabold mt-1">{{ platform_stats.returned_items }}</div>
+              <div class="small text-muted-custom">Yours: {{ user_stats.my_returned }}</div>
+            </div>
+            <span class="kpi-icon kpi-icon-green"><i class="fa-solid fa-circle-check"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Charts -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="saas-card p-4 h-100">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-column text-info me-2"></i>Platform Recovery Overview</h5>
+          <div style="height: 250px;">
+            <canvas id="platformStatusChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-primary me-2"></i>Reports by Category</h5>
+          <div style="height: 250px;">
+            <canvas id="categoryDoughnutChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Matching Recommendations & Notifications -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="saas-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-sparkles text-info me-2"></i>AI Matching Recommendations</h5>
+            <a href="{{ url_for('matching.view_matches') }}" class="btn btn-sm btn-outline-primary rounded-pill">View All</a>
+          </div>
+          {% if recommended_matches %}
+            <div class="d-flex flex-column gap-3">
+              {% for m in recommended_matches %}
+                <div class="p-3 rounded-3 surface-alt border d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                  <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="badge bg-info-subtle text-info">Potential Match</span>
+                      <span class="fw-bold">{{ m.lost_item.item_name }} &harr; {{ m.found_item.item_name }}</span>
+                    </div>
+                    <div class="small text-muted-custom">{{ m.match_explanation[:125] }}...</div>
+                  </div>
+                  <div class="text-sm-end flex-shrink-0">
+                    <div class="match-score-pill {% if m.similarity_score >= 70 %}score-high{% elif m.similarity_score >= 45 %}score-med{% else %}score-low{% endif %} d-inline-block mb-1">
+                      {{ m.similarity_score|round(1) }}%
+                    </div>
+                    <div>
+                      <a href="{{ url_for('matching.view_matches', item_id=m.lost_item_id if m.lost_item.user_id == current_user.id else m.found_item_id) }}" class="btn btn-sm btn-navy">Inspect</a>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-4 text-muted-custom">
+              <i class="fa-solid fa-robot fs-2 mb-2 opacity-50"></i>
+              <p class="small mb-0">No AI matches for your reports yet. Report an item to run automated matching!</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="saas-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-bell text-warning me-2"></i>Recent Notifications</h5>
+            <a href="{{ url_for('notifications.list_notifications') }}" class="btn btn-sm btn-outline-secondary rounded-pill">All Alerts</a>
+          </div>
+          {% if recent_notifications %}
+            <div class="list-group list-group-flush">
+              {% for n in recent_notifications %}
+                <div class="list-group-item bg-transparent px-0 py-2 border-bottom">
+                  <div class="small {% if not n.is_read %}fw-semibold{% else %}text-muted-custom{% endif %}">
+                    {% if not n.is_read %}<span class="badge bg-info text-dark me-1">New</span>{% endif %}
+                    {{ n.message }}
+                  </div>
+                  <div class="text-muted-custom mt-1" style="font-size:0.74rem;">{{ n.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-muted-custom mb-0">You have no notifications yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- User's Recent Reports & Claims -->
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="saas-card p-4">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Your Recent Reports</h5>
+          {% if recent_reports %}
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr class="small text-muted-custom">
+                    <th>Item</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in recent_reports %}
+                    <tr>
+                      <td class="fw-semibold">{{ item.item_name }}</td>
+                      <td>
+                        <span class="badge {% if item.item_type == 'lost' %}bg-danger-subtle text-danger{% else %}bg-info-subtle text-info{% endif %}">
+                          {{ item.item_type|title }}
+                        </span>
+                      </td>
+                      <td class="small">{{ item.location }}</td>
+                      <td class="small">{{ item.date_reported.strftime('%d %b %Y') }}</td>
+                      <td>
+                        <span class="badge {% if item.status == 'returned' %}bg-success{% elif item.status == 'approved' %}bg-primary{% elif item.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                          {{ item.status|title }}
+                        </span>
+                      </td>
+                      <td class="text-end">
+                        <a href="{{ url_for('matching.view_matches', item_id=item.id) }}" class="btn btn-sm btn-outline-info">AI Matches</a>
+                        <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="text-center py-4 text-muted-custom">
+              <p class="small mb-2">You haven't reported any lost or found items yet.</p>
+              <a href="{{ url_for('items.report_lost') }}" class="btn btn-sm btn-primary-ai">Report an Item</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="saas-card p-4 h-100">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-signature text-success me-2"></i>Your Claims</h5>
+          {% if my_claims %}
+            <div class="d-flex flex-column gap-2">
+              {% for c in my_claims %}
+                <div class="p-3 rounded-3 surface-alt border">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold small">{{ c.item.item_name }}</span>
+                    <span class="badge {% if c.status == 'approved' %}bg-success{% elif c.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                      {{ c.status|title }}
+                    </span>
+                  </div>
+                  <div class="small text-muted-custom">{{ c.created_at.strftime('%d %b %Y') }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-muted-custom mb-0">No ownership claims submitted yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const statusData = {{ chart_status | tojson }};
+  const catData = {{ chart_categories | tojson }};
+
+  new Chart(document.getElementById('platformStatusChart'), {
+    type: 'bar',
+    data: {
+      labels: statusData.labels,
+      datasets: [{
+        label: 'Count',
+        data: statusData.counts,
+        backgroundColor: ['#f59e0b', '#0ea5e9', '#0f294a', '#10b981'],
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('categoryDoughnutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: catData.labels,
+      datasets: [{
+        data: catData.counts,
+        backgroundColor: ['#0f294a', '#0ea5e9', '#38bdf8', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#64748b', '#14b8a6']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+    }
+  });
+</script>
+{% endblock %}

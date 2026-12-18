@@ -1,7 +1,9 @@
 """Sample demonstration data seeder with generated local item images and real AI matching."""
 import os
 from datetime import date, timedelta
+from flask import has_request_context, url_for
 from PIL import Image, ImageDraw, ImageFont
+from sqlalchemy.exc import IntegrityError
 
 from models import db, Item, Notification, User
 from services.ai_matching import run_matching_for_item
@@ -59,7 +61,7 @@ def _generate_sample_image(
     img.save(dest_path, format="JPEG", quality=90)
 
 
-def seed_database(static_dir: str) -> None:
+def seed_database(static_dir: str, allow_generate_images: bool = True) -> None:
     """Populate initial demonstration users, items, and genuine AI matches if DB is empty."""
     if User.query.first() is not None:
         return
@@ -78,24 +80,32 @@ def seed_database(static_dir: str) -> None:
     student3.set_password("Student@123")
 
     db.session.add_all([admin, student1, student2, student3])
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return
 
-    # 2. Generate crisp local demonstration item images
-    samples_dir = os.path.join(static_dir, "images", "samples")
-    img_specs = {
-        "id_lost.jpg": ((224, 242, 254), (15, 41, 74), "card", "STUDENT ID CARD - CSE"),
-        "id_found.jpg": ((219, 234, 254), (15, 41, 74), "card", "FOUND COLLEGE ID CARD"),
-        "bag_lost.jpg": ((226, 232, 240), (30, 58, 138), "backpack", "NAVY DELL LAPTOP BAG"),
-        "bag_found.jpg": ((219, 234, 254), (29, 78, 216), "backpack", "BLUE BACKPACK FOUND"),
-        "earbuds_found.jpg": ((224, 242, 254), (2, 132, 199), "earbuds", "WHITE WIRELESS EARBUDS"),
-        "keys_found.jpg": ((241, 245, 249), (51, 65, 85), "keys", "SILVER KEYCHAIN & TAG"),
-        "watch_found.jpg": ((224, 242, 254), (56, 189, 248), "watch", "BLACK SMARTWATCH"),
-        "book_lost.jpg": ((254, 243, 199), (180, 83, 9), "notebook", "ENGINEERING LAB RECORD"),
-    }
-    for filename, args in img_specs.items():
-        path = os.path.join(samples_dir, filename)
-        if not os.path.exists(path):
-            _generate_sample_image(path, *args)
+    # 2. Generate local demonstration item images only during writable local dev
+    if allow_generate_images and static_dir and os.access(static_dir, os.W_OK):
+        samples_dir = os.path.join(static_dir, "images", "samples")
+        img_specs = {
+            "id_lost.jpg": ((224, 242, 254), (15, 41, 74), "card", "STUDENT ID CARD - CSE"),
+            "id_found.jpg": ((219, 234, 254), (15, 41, 74), "card", "FOUND COLLEGE ID CARD"),
+            "bag_lost.jpg": ((226, 232, 240), (30, 58, 138), "backpack", "NAVY DELL LAPTOP BAG"),
+            "bag_found.jpg": ((219, 234, 254), (29, 78, 216), "backpack", "BLUE BACKPACK FOUND"),
+            "earbuds_found.jpg": ((224, 242, 254), (2, 132, 199), "earbuds", "WHITE WIRELESS EARBUDS"),
+            "keys_found.jpg": ((241, 245, 249), (51, 65, 85), "keys", "SILVER KEYCHAIN & TAG"),
+            "watch_found.jpg": ((224, 242, 254), (56, 189, 248), "watch", "BLACK SMARTWATCH"),
+            "book_lost.jpg": ((254, 243, 199), (180, 83, 9), "notebook", "ENGINEERING LAB RECORD"),
+        }
+        for filename, args in img_specs.items():
+            path = os.path.join(samples_dir, filename)
+            if not os.path.exists(path):
+                try:
+                    _generate_sample_image(path, *args)
+                except OSError:
+                    pass
 
     today = date.today()
 
@@ -218,11 +228,12 @@ def seed_database(static_dir: str) -> None:
         if item.status == "approved":
             run_matching_for_item(item, static_dir=static_dir, threshold=45.0, notify_users=True)
 
+    admin_link = url_for("admin.admin_dashboard") if has_request_context() else "/admin/"
     db.session.add(
         Notification(
             user_id=admin.id,
             message="Demonstration dataset initialized with real AI-computed similarity scores.",
-            link="/admin/",
+            link=admin_link,
         )
     )
     db.session.commit()
